@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """命令行入口。
 
 用法：
@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 
 from . import agent, config
 
@@ -25,15 +26,23 @@ def main() -> None:
 
     result = agent.run(args.question, max_rounds=args.max_rounds, verbose=args.verbose)
 
+    answer = result["answer"]
+    # 模型在结尾会写一行 "SQL: ..."，把它摘出来单独展示，正文里不再重复
+    found = re.findall(r"^\s*SQL\s*[:：]\s*(.+)$", answer, re.M | re.I)
+    if found:
+        answer = re.sub(r"^\s*SQL\s*[:：].*$", "", answer, flags=re.M | re.I).strip()
+
     print("-" * 60)
-    print(result["answer"])
+    print(answer)
     print("-" * 60)
+
+    sql = found[-1].strip() if found else (result.get("sql") or "")
+    if sql:
+        print(f"最终 SQL：{sql}")
     print(
         f"轮数 {result['rounds']} | 耗时 {result['elapsed_s']}s | "
         f"tokens {result['usage']['prompt_tokens']}+{result['usage']['completion_tokens']}"
     )
-    if result.get("sql"):
-        print(f"最终 SQL：{result['sql']}")
 
 
 if __name__ == "__main__":

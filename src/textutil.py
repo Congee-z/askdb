@@ -1,0 +1,40 @@
+# -*- coding: utf-8 -*-
+"""标准化模型输出，让 Agent 的结论和表格不出结构性毛病。"""
+from __future__ import annotations
+
+import re
+
+# 模型爱写的加粗标记，在终端和 GitHub 里都会显示成字面量
+_NOISE = re.compile(r"\*\*(.+?)\*\*")
+
+
+def clean(text: str) -> str:
+    """去掉 markdown 加粗星号（终端不渲染，显示成 **结论** 很难看）。"""
+    if not text:
+        return ""
+    return _NOISE.sub(r"\1", text)
+
+
+def extract_sql(text: str) -> str:
+    """从自然语言里抠出第一条 SQL。"""
+    if not text:
+        return ""
+    m = re.search(r"```(?:sql)?\s*(.+?)```", text, re.S | re.I)
+    if m:
+        return m.group(1).strip()
+    m = re.search(r"(?:SELECT|WITH)\b.+", text, re.S | re.I)
+    return m.group(0).strip() if m else ""
+
+
+def looks_complex(sql: str) -> bool:
+    """判断是不是「值得多花一轮去复核」的查询。
+
+    口径要克制：只有子查询 / HAVING / UNION / EXISTS 这类"过滤条件藏在中间"的写法
+    才容易翻车；普通 JOIN + GROUP BY 很稳，复核纯属浪费一次调用。
+    """
+    if not sql:
+        return False
+    s = sql.upper()
+    if any(h in s for h in ("HAVING", " UNION ", " EXISTS", " IN (SELECT")):
+        return True
+    return s.count("SELECT") > 1  # 子查询

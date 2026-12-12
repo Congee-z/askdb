@@ -1,0 +1,68 @@
+{
+  "agent": {
+    "n": 3,
+    "ex": 100.0,
+    "avg_rounds": 4,
+    "p50_s": 5.28,
+    "tokens": 12538,
+    "details": [
+      {
+        "id": 1,
+        "difficulty": 1,
+        "question": "一共有多少名学生？",
+        "ok": true,
+        "sql": "SELECT COUNT(*) AS student_count FROM students",
+        "elapsed_s": 5.01
+      },
+      {
+        "id": 2,
+        "difficulty": 1,
+        "question": "一共有多少个班级？",
+        "ok": true,
+        "sql": "SELECT COUNT(*) AS class_count FROM classes",
+        "elapsed_s": 5.28
+      },
+      {
+        "id": 3,
+        "difficulty": 1,
+        "question": "2025 年入学的学生有多少人？",
+        "ok": true,
+        "sql": "SELECT COUNT(*) AS cnt FROM students WHERE enroll_year = 2025",
+        "elapsed_s": 6.53
+      }
+    ]
+  },
+  "baseline": {
+    "n": 3,
+    "ex": 100.0,
+    "avg_rounds": 1,
+    "p50_s": 1.33,
+    "tokens": 0,
+    "details": [
+      {
+        "id": 1,
+        "difficulty": 1,
+        "question": "一共有多少名学生？",
+        "ok": true,
+        "sql": "SELECT COUNT(*) FROM students;",
+        "elapsed_s": 1.33
+      },
+      {
+        "id": 2,
+        "difficulty": 1,
+        "question": "一共有多少个班级？",
+        "ok": true,
+        "sql": "SELECT COUNT(*) FROM classes;",
+        "elapsed_s": 1.45
+      },
+      {
+        "id": 3,
+        "difficulty": 1,
+        "question": "2025 年入学的学生有多少人？",
+        "ok": true,
+        "sql": "SELECT COUNT(*) FROM students WHERE enroll_year = 2025;",
+        "elapsed_s": 1.12
+      }
+    ]
+  }
+}

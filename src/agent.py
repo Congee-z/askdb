@@ -10,7 +10,7 @@ import json
 import time
 from datetime import datetime
 
-from . import config, llm, tools
+from . import config, llm, textutil, tools
 
 MAX_ROUNDS = 6          # 最多几轮「决策 + 调工具」
 ZERO_ROW_NUDGE_ONCE = 1  # 结果为空时最多纠正几次
@@ -18,19 +18,28 @@ ZERO_ROW_NUDGE_ONCE = 1  # 结果为空时最多纠正几次
 SYSTEM_PROMPT = """你是一个严谨的数据分析助手，用中文回答，通过工具访问 SQLite 数据库。
 
 ## 工作流程（必须遵守）
-1. 不确定表结构时，先 list_tables，再 describe_table 看字段和样例。
-2. 写 SQL 之前，确认字段名、类型、以及是否需要用 JOIN。
+1. 不确定表结构时先 list_tables，再 describe_table 看字段和样例数据。
+2. 写 SQL 之前确认字段名、类型，以及是否需要 JOIN。
 3. 用 run_sql 执行，一次只执行一条只读 SQL。
-4. 如果 run_sql 返回 error，读懂错误信息后修正 SQL 再试，不要重复同样的错误。
-5. 如果返回 0 行，先检查过滤条件（日期范围、字符串是否包含空格、JOIN 是否漏行），必要时修正后重试。
-6. 拿到结果后再组织回答；用户要看图时调用 make_chart。
+4. run_sql 返回 error 时，读懂错误信息再改，不要重复同样的错误。
+5. 返回 0 行时，先检查过滤条件（日期格式、字符串空格、JOIN 是否漏行），必要时修正后重试。
+6. 拿到结果后再组织回答。
 
-## 硬性约束
-- 你只能执行 SELECT / WITH，不允许任何写操作。
-- 回答中的每一个数字都必须来自 run_sql 的返回结果，绝对不要自己估算或编造。
-- 如果查询结果不足以回答问题，如实说明缺什么，不要猜。
-- 最终回答用简洁的中文：先给结论，再给依据（列 1 行 SQL 摘要），必要时附上结果表格的 Markdown。
+## 答案纪律
+- 每个数字都必须来自 run_sql 的返回结果，绝对不要估算或编造。
+- 结果为空就如实说没有，不要用「可能」「大概」填补。
+- 回答最后附一张 Markdown 表格展示数据（列数 ≤ 5 时）。
+- 结尾用一行写清楚你实际执行的 SQL，格式固定为：
+  SQL: 你的最后一条查询语句
+- 不要使用 **加粗** 等 Markdown 强调符号，纯文本叙述即可。
 """
+
+# 复杂查询在收尾前，额外加一轮自检（简单查询跳过，省一次调用）
+REVIEW_PROMPT = (
+    "收尾前做最后一次自检：你即将给出的 SQL 是否可能因为过滤条件写错而漏掉数据？"
+    "如果结果看起来可疑（比如数量是 0、或者明显偏少），请再执行一次核对查询；"
+    "如果确认没问题，直接输出最终回答。不要重复已经执行过的查询。"
+)
 
 
 def run(question: str, max_rounds: int = MAX_ROUNDS, verbose: bool = False) -> dict:
@@ -46,6 +55,7 @@ def run(question: str, max_rounds: int = MAX_ROUNDS, verbose: bool = False) -> d
     usage = {"prompt_tokens": 0, "completion_tokens": 0}
     last_sql: str | None = None
     nudges = 0
+    reviewed = False
 
     for rnd in range(1, max_rounds + 1):
         reply = llm.chat(messages, tools=tools.TOOLS)
@@ -56,7 +66,15 @@ def run(question: str, max_rounds: int = MAX_ROUNDS, verbose: bool = False) -> d
 
         calls = msg.get("tool_calls") or []
         if not calls:
-            answer = msg.get("content") or ""
+            # —— 复杂查询：收尾前再压一轮自检，避免「看起来对」就交卷 ——
+            if last_sql and not reviewed and textutil.looks_complex(last_sql):
+                reviewed = True
+                messages.append({"role": "user", "content": REVIEW_PROMPT})
+                if verbose:
+                    print("  [复核] 复杂查询，追加一轮自检")
+                continue
+
+            answer = textutil.clean(msg.get("content") or "")
             result = {
                 "ok": True,
                 "answer": answer,
