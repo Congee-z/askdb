@@ -1,0 +1,22 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---- 环境变量（绝对不要提交）----
+.env
+
+# ---- 本地数据与产物 ----
+data/*.db
+data/*.sqlite
+traces/
+charts/
+*.png
+!docs/*.png
+
+# ---- IDE ----
+.idea/
+.vscode/
+.DS_Store

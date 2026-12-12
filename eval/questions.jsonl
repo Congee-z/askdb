@@ -1,0 +1,12 @@
+{"id": 1, "difficulty": 1, "question": "一共有多少名学生？", "gold_sql": "SELECT COUNT(*) FROM students"}
+{"id": 2, "difficulty": 1, "question": "一共有多少个班级？", "gold_sql": "SELECT COUNT(*) FROM classes"}
+{"id": 3, "difficulty": 1, "question": "2025 年入学的学生有多少人？", "gold_sql": "SELECT COUNT(*) FROM students WHERE enroll_year = 2025"}
+{"id": 4, "difficulty": 1, "question": "成绩记录一共有多少条？", "gold_sql": "SELECT COUNT(*) FROM scores"}
+{"id": 5, "difficulty": 1, "question": "有哪些科目？", "gold_sql": "SELECT DISTINCT subject FROM scores ORDER BY subject"}
+{"id": 6, "difficulty": 2, "question": "每个班各有多少名学生？", "gold_sql": "SELECT c.name, COUNT(s.id) FROM classes c JOIN students s ON s.class_id = c.id GROUP BY c.id ORDER BY c.name"}
+{"id": 7, "difficulty": 2, "question": "男生和女生各有多少人？", "gold_sql": "SELECT gender, COUNT(*) FROM students GROUP BY gender ORDER BY gender"}
+{"id": 8, "difficulty": 2, "question": "语文成绩低于 60 分的记录有多少条？", "gold_sql": "SELECT COUNT(*) FROM scores WHERE subject = '语文' AND score < 60"}
+{"id": 9, "difficulty": 2, "question": "至少参加过一次考试的学生有多少人？", "gold_sql": "SELECT COUNT(DISTINCT student_id) FROM scores"}
+{"id": 10, "difficulty": 2, "question": "期末考试的数学最高分是多少？", "gold_sql": "SELECT MAX(score) FROM scores WHERE subject = '数学' AND exam_date = '2026-11-20'"}
+{"id": 11, "difficulty": 3, "question": "语文平均分高于 80 分的班级有几个？", "gold_sql": "SELECT COUNT(*) FROM (SELECT c.id FROM classes c JOIN students s ON s.class_id = c.id JOIN scores sc ON sc.student_id = s.id WHERE sc.subject = '语文' GROUP BY c.id HAVING AVG(sc.score) > 80)"}
+{"id": 12, "difficulty": 3, "question": "哪些科目出现过不及格（低于 60 分）的成绩？", "gold_sql": "SELECT DISTINCT subject FROM scores WHERE score < 60 ORDER BY subject"}
