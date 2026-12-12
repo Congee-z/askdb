@@ -127,7 +127,7 @@ def main() -> None:
                 {"id": q["id"], "difficulty": q["difficulty"], "question": q["question"],
                  "ok": ok, "sql": sql, "elapsed_s": round(dt, 2)}
             )
-            print(f"  [{q['id']:>2}] {'✅' if ok else '❌'}  {q['question']}  ({dt:.1f}s)")
+            print(f"  [{q['id']:>2}] {'[OK]' if ok else '[X]'}  {q['question']}  ({dt:.1f}s)")
 
         n = len(items)
         summary[arm] = {
