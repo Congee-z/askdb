@@ -4,6 +4,10 @@
 为什么要脚本而不是直接给 .db：
 1. 仓库里不放二进制数据，clone 下来一条命令就能重建；
 2. 随机种子固定，任何人跑出来的数据完全一样，评测结果可复现。
+
+v2 变更：scores 增加 exam_type（期中/期末）。
+原来只有日期，"期末考试"这种问法模型无从判断哪个日期是期末——
+这不是模型的问题，是数据模型缺字段。
 """
 from __future__ import annotations
 
@@ -15,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "data" / "demo.db"
 
 SUBJECTS = ["语文", "数学", "英语"]
-EXAMS = ["2026-06-15", "2026-11-20"]  # 期中 / 期末
+EXAMS = [("2026-06-15", "期中"), ("2026-11-20", "期末")]
 
 
 def main() -> None:
@@ -45,7 +49,8 @@ def main() -> None:
             student_id INTEGER NOT NULL REFERENCES students(id),
             subject    TEXT NOT NULL,
             score      REAL NOT NULL,
-            exam_date  TEXT NOT NULL
+            exam_date  TEXT NOT NULL,
+            exam_type  TEXT NOT NULL
         );
         """
     )
@@ -70,12 +75,12 @@ def main() -> None:
     idx = 1
     for student_id in range(1, 41):
         for subject in SUBJECTS:
-            for exam in EXAMS:
+            for exam_date, exam_type in EXAMS:
                 base = {"语文": 80, "数学": 74, "英语": 78}[subject]
                 value = max(35, min(100, int(round(random.gauss(base, 9)))))
-                scores.append((idx, student_id, subject, float(value), exam))
+                scores.append((idx, student_id, subject, float(value), exam_date, exam_type))
                 idx += 1
-    cur.executemany("INSERT INTO scores VALUES (?,?,?,?,?)", scores)
+    cur.executemany("INSERT INTO scores VALUES (?,?,?,?,?,?)", scores)
 
     conn.commit()
 
@@ -83,6 +88,7 @@ def main() -> None:
     for table in ("classes", "students", "scores"):
         n = cur.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         print(f"  {table:<9} {n} 行")
+    print("\n表结构提示：scores 含 exam_type 列（期中/期末），可直接按考试类型过滤。")
     conn.close()
 
 

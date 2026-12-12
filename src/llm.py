@@ -66,10 +66,18 @@ def chat(messages: list[dict], tools: list[dict] | None = None,
     raise RuntimeError(f"调用模型失败（已重试 {max_retries} 次）：{last_err}")
 
 
-def complete_text(prompt: str, system: str = "", temperature: float = 0.0) -> str:
-    """不挂工具的纯文本补全 —— 评测里的 baseline 用它。"""
+def complete_text(prompt: str, system: str = "", temperature: float = 0.0,
+                  return_usage: bool = False):
+    """不挂工具的纯文本补全 —— 评测里的 baseline 用它。
+
+    return_usage=True 时返回 (文本, usage)，方便对比 token 成本。
+    """
     messages: list[dict] = []
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
-    return chat(messages, tools=None, temperature=temperature)["message"]["content"] or ""
+    reply = chat(messages, tools=None, temperature=temperature)
+    text = reply["message"]["content"] or ""
+    if return_usage:
+        return text, reply["usage"]
+    return text
