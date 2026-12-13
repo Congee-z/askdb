@@ -1,16 +1,17 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """命令行入口。
 
 用法：
     python -m src.cli "每个班有多少学生"
-    python -m src.cli "数学平均分最低的是哪个班" -v
+    python -m src.cli "2026 年 3 月注册的用户有多少人" -v --db data/hard.db
 """
 from __future__ import annotations
 
 import argparse
 import re
+from pathlib import Path
 
-from . import agent, config
+from . import agent, config, textutil
 
 
 def main() -> None:
@@ -18,7 +19,15 @@ def main() -> None:
     parser.add_argument("question", help="你的问题，例如：每个班有多少学生")
     parser.add_argument("-v", "--verbose", action="store_true", help="打印每一步工具调用")
     parser.add_argument("--max-rounds", type=int, default=agent.MAX_ROUNDS)
+    parser.add_argument("--db", default="",
+                        help="数据库路径，默认用 .env 里的 DB_PATH；如 data/hard.db")
     args = parser.parse_args()
+
+    # 允许临时指定库，方便对比两套基准 / 演示不同数据
+    if args.db:
+        candidate = Path(args.db)
+        config.DB_PATH = (candidate if candidate.is_absolute()
+                          else (config.ROOT / candidate)).resolve()
 
     config.check()
 
@@ -33,7 +42,7 @@ def main() -> None:
         answer = re.sub(r"^\s*SQL\s*[:：].*$", "", answer, flags=re.M | re.I).strip()
 
     print("-" * 60)
-    print(answer)
+    print(textutil.render_markdown_tables(answer))
     print("-" * 60)
 
     sql = found[-1].strip() if found else (result.get("sql") or "")

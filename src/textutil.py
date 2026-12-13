@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 # 模型爱写的加粗标记，在终端和 GitHub 里都会显示成字面量
 _NOISE = re.compile(r"\*\*(.+?)\*\*")
@@ -57,3 +58,48 @@ def looks_complex(sql: str) -> bool:
     if any(h in s for h in ("HAVING", " UNION ", " EXISTS", " IN (SELECT")):
         return True
     return s.count("SELECT") > 1  # 子查询
+
+def _dwidth(text: str) -> int:
+    """终端显示宽度：中文/全角算 2 列。"""
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
+
+
+def render_markdown_tables(text: str) -> str:
+    """把 markdown 表格渲染成对齐的纯文本表格。
+
+    模型经常输出 | a | b | 这种表格，终端不渲染 markdown，直接打在屏幕上是一堆竖线。
+    这里把它排成列，顺便去掉 --- 分隔行，让 CLI 输出干净一些。
+    """
+    if not text or "|" not in text:
+        return text
+
+    lines = text.splitlines()
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        stripped = lines[i].strip()
+        if stripped.startswith("|") and stripped.endswith("|"):
+            block = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                block.append(lines[i].strip())
+                i += 1
+            rows = []
+            for line in block:
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                if cells and all(set(c) <= set("-: ") and c for c in cells):
+                    continue  # 跳过 |---|---| 分隔行
+                rows.append(cells)
+            if rows:
+                ncol = max(len(r) for r in rows)
+                rows = [r + [""] * (ncol - len(r)) for r in rows]
+                widths = [max(_dwidth(r[c]) for r in rows) for c in range(ncol)]
+                for ri, row in enumerate(rows):
+                    cells = [cell + " " * (widths[c] - _dwidth(cell))
+                             for c, cell in enumerate(row)]
+                    out.append("  " + "  ".join(cells).rstrip())
+                    if ri == 0:
+                        out.append("  " + "  ".join("─" * widths[c] for c in range(ncol)))
+            continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out)
