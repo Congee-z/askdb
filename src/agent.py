@@ -15,7 +15,9 @@ from . import config, llm, textutil, tools
 
 MAX_ROUNDS = 6          # 最多几轮「决策 + 调工具」
 # 消融开关：DISABLE_REVIEW=1 可关闭「复杂查询收尾自检」，用于对比实验
-REVIEW_ENABLED = os.getenv("DISABLE_REVIEW", "").strip().lower() not in ("1", "true", "yes")
+# 消融实验结论：同一道题开启复核后由「对」变「错」，且 token 翻倍，故默认关闭。
+# 需要复现该实验时设置 ENABLE_REVIEW=1。
+REVIEW_ENABLED = os.getenv("ENABLE_REVIEW", "").strip().lower() in ("1", "true", "yes")
 ZERO_ROW_NUDGE_ONCE = 1  # 结果为空时最多纠正几次
 
 SYSTEM_PROMPT = """你是一个严谨的数据分析助手，用中文回答，通过工具访问 SQLite 数据库。
@@ -44,6 +46,11 @@ SYSTEM_PROMPT = """你是一个严谨的数据分析助手，用中文回答，�
 - 问「哪些 / 列出 / 分别是什么」→ 返回明细行，可以附加统计列，但主体是枚举。
 - 问「每个 … 各 …」→ 用 GROUP BY，一行一个分组。
 - 限定条件（高于/低于/等于某值）必须写进 SQL 的 WHERE 或 HAVING，不能在文字里口头补充。
+- 遇到日期、金额、状态码这类字段，写 SQL 前先 describe_table 看样例数据，确认：
+  · 日期的真实格式（是否补零、用 / 还是 -）
+  · 金额的单位（元还是分）
+  · 空值是 NULL 还是空字符串
+  这些信息猜错，SQL 语法正确但结果一定是错的。
 """
 
 # 复杂查询在收尾前，额外加一轮自检（简单查询跳过，省一次调用）

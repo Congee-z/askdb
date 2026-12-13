@@ -1,0 +1,10 @@
+{"id": 1, "difficulty": 1, "question": "平台上一共有多少名用户？", "gold_sql": "SELECT COUNT(*) FROM t_usr"}
+{"id": 2, "difficulty": 1, "question": "男性用户有多少人？", "gold_sql": "SELECT COUNT(*) FROM t_usr WHERE g_cd = 'M'"}
+{"id": 3, "difficulty": 1, "question": "已完成的订单有多少个？", "gold_sql": "SELECT COUNT(*) FROM t_ord WHERE st = (SELECT code FROM t_dict WHERE dtype = 'order_status' AND name = '已完成')"}
+{"id": 4, "difficulty": 2, "question": "2026 年 3 月注册的用户有多少人？", "gold_sql": "SELECT COUNT(*) FROM t_usr WHERE reg_dt LIKE '2026/3/%'"}
+{"id": 5, "difficulty": 2, "question": "已完成的订单总金额是多少元？", "gold_sql": "SELECT SUM(amt) / 100.0 FROM t_ord WHERE st = (SELECT code FROM t_dict WHERE dtype = 'order_status' AND name = '已完成')"}
+{"id": 6, "difficulty": 2, "question": "还没有支付时间的订单有多少个？", "gold_sql": "SELECT COUNT(*) FROM t_ord WHERE pay_dt = ''"}
+{"id": 7, "difficulty": 2, "question": "每个品类下有多少个商品（SKU）？", "gold_sql": "SELECT c.cat_nm, COUNT(s.sku) FROM t_cat c LEFT JOIN t_sku s ON s.cat_cd = c.cat_cd GROUP BY c.cat_cd ORDER BY c.cat_nm"}
+{"id": 8, "difficulty": 3, "question": "已取消的订单总金额是多少元？", "gold_sql": "SELECT SUM(amt) / 100.0 FROM t_ord WHERE st = (SELECT code FROM t_dict WHERE dtype = 'order_status' AND name = '已取消')"}
+{"id": 9, "difficulty": 3, "question": "2026 年 1 月到 3 月之间支付的订单有多少个？", "gold_sql": "SELECT COUNT(*) FROM t_ord WHERE pay_dt LIKE '2026/1/%' OR pay_dt LIKE '2026/2/%' OR pay_dt LIKE '2026/3/%'"}
+{"id": 10, "difficulty": 3, "question": "从未下过订单的用户有多少人？", "gold_sql": "SELECT COUNT(*) FROM t_usr u WHERE u.u_id NOT IN (SELECT u_id FROM t_ord)"}

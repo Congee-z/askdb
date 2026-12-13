@@ -29,13 +29,17 @@ sys.path.insert(0, str(ROOT))
 from src import agent, config, db, llm  # noqa: E402
 
 QUESTIONS = Path(__file__).resolve().parent / "questions.jsonl"
+BENCH = {
+    "easy": (ROOT / "data" / "demo.db", Path(__file__).resolve().parent / "questions.jsonl"),
+    "hard": (ROOT / "data" / "hard.db", Path(__file__).resolve().parent / "questions_hard.jsonl"),
+}
 DIFF_NAME = {1: "简单", 2: "中等", 3: "困难"}
 
 
 # ------------------------------------------------------------------ 结果归一化
-def load_questions() -> list[dict]:
+def load_questions(path: Path = QUESTIONS) -> list[dict]:
     items = []
-    for line in QUESTIONS.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line:
             items.append(json.loads(line))
@@ -44,6 +48,8 @@ def load_questions() -> list[dict]:
 
 def _cell(v) -> str:
     if isinstance(v, float):
+        if v == int(v):          # 12345.0 与 12345 视为同一结果
+            return str(int(v))
         return f"{round(v, 2):.2f}"
     return str(v)
 
@@ -104,12 +110,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--arm", choices=["agent", "baseline", "both"], default="both")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--bench", choices=list(BENCH), default="easy",
+                        help="easy=教学库(3表)  hard=业务库(6表,值域有坑)")
     parser.add_argument("--only", default="", help="只跑指定题号，逗号分隔，如 11,12")
-    parser.add_argument("--out", default="eval/results.json")
+    parser.add_argument("--out", default="")
     args = parser.parse_args()
 
+    db_path, qpath = BENCH[args.bench]
+    config.DB_PATH = db_path          # tools/agent 运行时读 config.DB_PATH
     config.check()
-    items = load_questions()
+    items = load_questions(qpath)
     if args.only:
         wanted = {int(x) for x in args.only.split(",") if x.strip()}
         items = [q for q in items if q["id"] in wanted]
@@ -192,6 +202,7 @@ def main() -> None:
 
     # -------------------------------------------------- 总表
     print("\n" + "=" * 78)
+    print(f"基准：{args.bench}   题目数：{len(items)}")
     print(f"{'版本':<12}{'严格EX':<10}{'列对齐EX':<11}{'平均轮数':<11}{'P50':<9}{'Token':<10}")
     print("-" * 78)
     for arm in arms:
@@ -220,7 +231,7 @@ def main() -> None:
         cost = (summary["agent"]["tokens"] / summary["baseline"]["tokens"]) if summary["baseline"]["tokens"] else 0
         print(f"Agent 相比直出（列对齐）：{delta:+.1f} pp      成本倍数：{cost:.1f}x")
 
-    out = ROOT / args.out
+    out = ROOT / (args.out or f"eval/results_{args.bench}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"明细已保存：{out}")
