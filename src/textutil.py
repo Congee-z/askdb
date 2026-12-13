@@ -7,6 +7,9 @@ import re
 # 模型爱写的加粗标记，在终端和 GitHub 里都会显示成字面量
 _NOISE = re.compile(r"\*\*(.+?)\*\*")
 
+# 模型被要求在结尾写一行 "SQL: ..."，这是「它认为的答案」的权威来源
+_DECLARED = re.compile(r"^\s*SQL\s*[:：]\s*(.+?)\s*$", re.M | re.I)
+
 
 def clean(text: str) -> str:
     """去掉 markdown 加粗星号（终端不渲染，显示成 **结论** 很难看）。"""
@@ -15,8 +18,24 @@ def clean(text: str) -> str:
     return _NOISE.sub(r"\1", text)
 
 
+def extract_declared_sql(text: str) -> str:
+    """取模型在结尾声明的答案 SQL。
+
+    为什么需要它：Agent 常常先跑一条查询、再跑一条「核对」查询，
+    如果按「最后执行的 SQL」判定答案，就会把核对语句当成答案——这是评测里
+    一个非常隐蔽的错判来源。
+    """
+    if not text:
+        return ""
+    found = _DECLARED.findall(text)
+    if found:
+        sql = found[-1].strip().strip("`").strip()
+        return sql.rstrip("。.;；").strip()
+    return ""
+
+
 def extract_sql(text: str) -> str:
-    """从自然语言里抠出第一条 SQL。"""
+    """从自然语言里抠出第一条 SQL（兜底用）。"""
     if not text:
         return ""
     m = re.search(r"```(?:sql)?\s*(.+?)```", text, re.S | re.I)

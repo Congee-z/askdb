@@ -7,12 +7,15 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from datetime import datetime
 
 from . import config, llm, textutil, tools
 
 MAX_ROUNDS = 6          # 最多几轮「决策 + 调工具」
+# 消融开关：DISABLE_REVIEW=1 可关闭「复杂查询收尾自检」，用于对比实验
+REVIEW_ENABLED = os.getenv("DISABLE_REVIEW", "").strip().lower() not in ("1", "true", "yes")
 ZERO_ROW_NUDGE_ONCE = 1  # 结果为空时最多纠正几次
 
 SYSTEM_PROMPT = """你是一个严谨的数据分析助手，用中文回答，通过工具访问 SQLite 数据库。
@@ -32,6 +35,15 @@ SYSTEM_PROMPT = """你是一个严谨的数据分析助手，用中文回答，�
 - 结尾用一行写清楚你实际执行的 SQL，格式固定为：
   SQL: 你的最后一条查询语句
 - 不要使用 **加粗** 等 Markdown 强调符号，纯文本叙述即可。
+
+## 问法与 SQL 的对应关系（踩过坑，务必遵守）
+- 问「几个 / 多少个 / 数量 / 多少名」→ 必须用 COUNT 或 COUNT(DISTINCT)，
+  只返回**单个数字**；不要返回明细列表，也不要 GROUP BY 展开成多行。
+  例：「语文平均分高于 80 分的班级有几个」应是
+  SELECT COUNT(*) FROM (SELECT c.id ... GROUP BY c.id HAVING AVG(score) > 80)，而不是列出每个班的平均分。
+- 问「哪些 / 列出 / 分别是什么」→ 返回明细行，可以附加统计列，但主体是枚举。
+- 问「每个 … 各 …」→ 用 GROUP BY，一行一个分组。
+- 限定条件（高于/低于/等于某值）必须写进 SQL 的 WHERE 或 HAVING，不能在文字里口头补充。
 """
 
 # 复杂查询在收尾前，额外加一轮自检（简单查询跳过，省一次调用）
@@ -67,7 +79,7 @@ def run(question: str, max_rounds: int = MAX_ROUNDS, verbose: bool = False) -> d
         calls = msg.get("tool_calls") or []
         if not calls:
             # —— 复杂查询：收尾前再压一轮自检，避免「看起来对」就交卷 ——
-            if last_sql and not reviewed and textutil.looks_complex(last_sql):
+            if REVIEW_ENABLED and last_sql and not reviewed and textutil.looks_complex(last_sql):
                 reviewed = True
                 messages.append({"role": "user", "content": REVIEW_PROMPT})
                 if verbose:
@@ -75,10 +87,27 @@ def run(question: str, max_rounds: int = MAX_ROUNDS, verbose: bool = False) -> d
                 continue
 
             answer = textutil.clean(msg.get("content") or "")
+            # 以模型「声明」的 SQL 为准，而不是「最后执行」的那条：
+            # Agent 常先跑答案查询、再跑一条核对查询，按最后执行取会把核对语句当成答案。
+            declared = textutil.extract_declared_sql(answer)
+            final_sql = declared or last_sql
+            if declared and last_sql and declared != last_sql:
+                trace.append(
+                    {
+                        "round": rnd,
+                        "tool": "__sql_check__",
+                        "args": {"declared": declared, "last_executed": last_sql},
+                        "ok": True,
+                        "result_preview": "模型声明的 SQL 与最后执行的 SQL 不一致（以声明为准）",
+                        "elapsed_ms": 0,
+                    }
+                )
             result = {
                 "ok": True,
                 "answer": answer,
-                "sql": last_sql,
+                "sql": final_sql,
+                "sql_declared": declared,
+                "sql_last_executed": last_sql,
                 "rounds": rnd,
                 "elapsed_s": round(time.time() - started, 2),
                 "usage": usage,

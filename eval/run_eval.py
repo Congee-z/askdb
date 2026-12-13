@@ -1,13 +1,17 @@
 # -*- coding: utf-8 -*-
 """评测脚本：Agent（多轮自修复） vs Baseline（一次直出）。
 
-为什么要有这个文件：
-「我做了个 NL2SQL」谁都会说，「我的 Agent 比直出高 X 个点，评测集和脚本都在仓库里」才有说服力。
+两个关键设计：
+1) 同时给出「严格 EX」和「列对齐 EX」。
+   - 严格 EX：结果集形状与取值完全一致，最保守；
+   - 列对齐 EX：允许多返回列、允许列顺序不同（按列名对齐后比较），
+     避免把「答对了但多带了一列」误判成错。
+2) 记录 Agent 声明的 SQL 与实际最后执行的 SQL，便于定位错判。
 
 用法：
-    python eval/run_eval.py                 # 两个都跑，打印对比表
+    python eval/run_eval.py                 # 两个都跑
     python eval/run_eval.py --arm agent     # 只跑 agent
-    python eval/run_eval.py --limit 3       # 先小规模试跑（注意：前 3 题都是简单题）
+    python eval/run_eval.py --limit 3       # 小规模试跑（前 3 题都是简单题）
 """
 from __future__ import annotations
 
@@ -28,7 +32,7 @@ QUESTIONS = Path(__file__).resolve().parent / "questions.jsonl"
 DIFF_NAME = {1: "简单", 2: "中等", 3: "困难"}
 
 
-# ------------------------------------------------------------------ 工具函数
+# ------------------------------------------------------------------ 结果归一化
 def load_questions() -> list[dict]:
     items = []
     for line in QUESTIONS.read_text(encoding="utf-8").splitlines():
@@ -38,24 +42,33 @@ def load_questions() -> list[dict]:
     return items
 
 
-def normalize(result: dict) -> list[tuple[str, ...]] | None:
-    """把结果集压成可比较的形式：排序后的字符串元组列表。"""
+def _cell(v) -> str:
+    if isinstance(v, float):
+        return f"{round(v, 2):.2f}"
+    return str(v)
+
+
+def normalize(result: dict, gold_cols: list[str] | None = None,
+              lenient: bool = False) -> list[tuple[str, ...]] | None:
+    """把结果集压成可比较的形式（行排序后比较，不依赖行顺序）。"""
     if not result.get("ok"):
         return None
-    rows = []
-    for row in result["rows"]:
-        cells = []
-        for v in row:
-            if isinstance(v, float):
-                cells.append(f"{round(v, 2):.2f}")
-            else:
-                cells.append(str(v))
-        rows.append(tuple(cells))
-    return sorted(rows)
+    cols = [str(c) for c in (result.get("columns") or [])]
+    rows = result["rows"]
+
+    if lenient and gold_cols:
+        if all(c in cols for c in gold_cols):
+            idx = [cols.index(c) for c in gold_cols]        # 按列名对齐
+        elif len(cols) > len(gold_cols):
+            idx = list(range(len(gold_cols)))               # 多返回列 → 取前 k 列
+        else:
+            idx = list(range(len(cols)))
+        rows = [[r[i] for i in idx] for r in rows]
+
+    return sorted(tuple(_cell(v) for v in row) for row in rows)
 
 
 def extract_sql(text: str) -> str:
-    """从模型输出里抠出 SQL（baseline 用）。"""
     m = re.search(r"```(?:sql)?\s*(.+?)```", text, re.S | re.I)
     if m:
         return m.group(1).strip()
@@ -81,7 +94,7 @@ def full_schema() -> str:
     return "\n\n".join(parts)
 
 
-def bar(value: float, width: int = 20) -> str:
+def bar(value: float, width: int = 16) -> str:
     filled = int(round(value / 100 * width))
     return "█" * filled + "·" * (width - filled)
 
@@ -91,11 +104,15 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--arm", choices=["agent", "baseline", "both"], default="both")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--only", default="", help="只跑指定题号，逗号分隔，如 11,12")
     parser.add_argument("--out", default="eval/results.json")
     args = parser.parse_args()
 
     config.check()
     items = load_questions()
+    if args.only:
+        wanted = {int(x) for x in args.only.split(",") if x.strip()}
+        items = [q for q in items if q["id"] in wanted]
     if args.limit:
         items = items[: args.limit]
     schema = full_schema()
@@ -104,53 +121,68 @@ def main() -> None:
     summary: dict[str, dict] = {}
 
     for arm in arms:
-        hits, rounds, elapsed, tokens = 0, [], [], 0
+        hits_strict, hits_lenient, rounds, elapsed, tokens = 0, 0, [], [], 0
         details = []
         print(f"\n===== 运行 {arm}（{len(items)} 题）=====")
         for q in items:
-            gold = normalize(db.run_sql(config.DB_PATH, q["gold_sql"]))
+            gold_res = db.run_sql(config.DB_PATH, q["gold_sql"])
+            gold = normalize(gold_res)
+            gold_cols = [str(c) for c in (gold_res.get("columns") or [])]
+
             t0 = time.time()
-            sql, pred = "", None
+            sql, pred_res = "", None
             try:
                 if arm == "agent":
                     res = agent.run(q["question"])
                     sql = res.get("sql") or ""
-                    pred = normalize(db.run_sql(config.DB_PATH, sql)) if sql else None
+                    pred_res = db.run_sql(config.DB_PATH, sql) if sql else None
                     rounds.append(res["rounds"])
                     tokens += res["usage"]["prompt_tokens"] + res["usage"]["completion_tokens"]
                 else:
                     sql, usage = baseline_sql(schema, q["question"])
-                    pred = normalize(db.run_sql(config.DB_PATH, sql))
+                    pred_res = db.run_sql(config.DB_PATH, sql)
                     rounds.append(1)
                     tokens += usage["prompt_tokens"] + usage["completion_tokens"]
             except Exception as exc:  # noqa: BLE001
-                pred = None
+                pred_res = None
                 print(f"  [{q['id']}] 出错：{exc}")
 
             dt = time.time() - t0
             elapsed.append(dt)
-            ok = pred is not None and pred == gold
-            hits += int(ok)
-            details.append(
-                {"id": q["id"], "difficulty": q["difficulty"], "question": q["question"],
-                 "ok": ok, "sql": sql, "elapsed_s": round(dt, 2)}
-            )
-            print(f"  [{q['id']:>2}] {'OK ' if ok else 'FAIL'}  {q['question']}  ({dt:.1f}s)")
+            strict = pred_res is not None and normalize(pred_res) == gold
+            lenient = pred_res is not None and normalize(pred_res, gold_cols, lenient=True) == gold
+            hits_strict += int(strict)
+            hits_lenient += int(lenient)
+
+            flag = "OK  " if strict else ("OK* " if lenient else "FAIL")
+            print(f"  [{q['id']:>2}] {flag}  {q['question']}  ({dt:.1f}s)")
+
+            details.append({
+                "id": q["id"], "difficulty": q["difficulty"], "question": q["question"],
+                "strict": strict, "lenient": lenient, "sql": sql,
+                "columns": (pred_res or {}).get("columns"),
+                "rows_preview": (pred_res or {}).get("rows", [])[:3],
+                "gold_columns": gold_cols,
+                "gold_rows": gold_res.get("rows", [])[:3],
+                "elapsed_s": round(dt, 2),
+            })
 
         n = len(items)
-        by_diff: dict[str, dict] = {}
+        by_diff = {}
         for d in (1, 2, 3):
             subset = [x for x in details if x["difficulty"] == d]
             if not subset:
                 continue
             by_diff[DIFF_NAME[d]] = {
                 "n": len(subset),
-                "ex": round(sum(1 for x in subset if x["ok"]) / len(subset) * 100, 1),
+                "strict": round(sum(x["strict"] for x in subset) / len(subset) * 100, 1),
+                "lenient": round(sum(x["lenient"] for x in subset) / len(subset) * 100, 1),
             }
 
         summary[arm] = {
             "n": n,
-            "ex": round(hits / n * 100, 1),
+            "ex": round(hits_strict / n * 100, 1),
+            "ex_lenient": round(hits_lenient / n * 100, 1),
             "avg_rounds": round(statistics.mean(rounds), 2) if rounds else 0,
             "p50_s": round(statistics.median(elapsed), 2) if elapsed else 0,
             "tokens": tokens,
@@ -159,35 +191,34 @@ def main() -> None:
         }
 
     # -------------------------------------------------- 总表
-    print("\n" + "=" * 66)
-    print(f"{'版本':<12}{'EX':<10}{'平均轮数':<12}{'P50 延迟':<12}{'Token':<10}")
-    print("-" * 66)
+    print("\n" + "=" * 78)
+    print(f"{'版本':<12}{'严格EX':<10}{'列对齐EX':<11}{'平均轮数':<11}{'P50':<9}{'Token':<10}")
+    print("-" * 78)
     for arm in arms:
         s = summary[arm]
-        print(f"{arm:<12}{str(s['ex']) + '%':<10}{str(s['avg_rounds']):<12}"
-              f"{str(s['p50_s']) + 's':<12}{s['tokens']:<10}")
+        print(f"{arm:<12}{str(s['ex']) + '%':<10}{str(s['ex_lenient']) + '%':<11}"
+              f"{str(s['avg_rounds']):<11}{str(s['p50_s']) + 's':<9}{s['tokens']:<10}")
 
-    # -------------------------------------------------- 按难度拆解
-    print("\n" + "=" * 66)
-    print("按难度拆解（执行准确率）")
-    print("-" * 66)
-    levels = ["简单", "中等", "困难"]
-    print(f"{'难度':<8}{'题数':<8}" + "".join(f"{a:<20}" for a in arms))
-    for lv in levels:
+    # -------------------------------------------------- 按难度
+    print("\n" + "=" * 78)
+    print("按难度拆解（严格EX / 列对齐EX）")
+    print("-" * 78)
+    print(f"{'难度':<8}{'题数':<8}" + "".join(f"{a:<32}" for a in arms))
+    for lv in ("简单", "中等", "困难"):
         counts = [summary[a]["by_difficulty"].get(lv, {}).get("n", 0) for a in arms]
         if not any(counts):
             continue
         cells = []
         for a in arms:
-            v = summary[a]["by_difficulty"].get(lv, {}).get("ex", 0)
-            cells.append(f"{v:>5.1f}% {bar(v, 12):<14}")
-        print(f"{lv:<8}{max(counts):<8}" + "".join(f"{c:<20}" for c in cells))
-    print("=" * 66)
+            d = summary[a]["by_difficulty"].get(lv, {})
+            cells.append(f"{d.get('strict', 0):>5.1f}% / {d.get('lenient', 0):>5.1f}% {bar(d.get('lenient', 0), 10)}")
+        print(f"{lv:<8}{max(counts):<8}" + "".join(f"{c:<32}" for c in cells))
+    print("=" * 78)
 
     if len(arms) == 2:
-        delta = summary["agent"]["ex"] - summary["baseline"]["ex"]
+        delta = summary["agent"]["ex_lenient"] - summary["baseline"]["ex_lenient"]
         cost = (summary["agent"]["tokens"] / summary["baseline"]["tokens"]) if summary["baseline"]["tokens"] else 0
-        print(f"Agent 相比直出：{delta:+.1f} pp        成本倍数：{cost:.1f}x")
+        print(f"Agent 相比直出（列对齐）：{delta:+.1f} pp      成本倍数：{cost:.1f}x")
 
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)

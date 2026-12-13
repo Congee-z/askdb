@@ -20,10 +20,10 @@ def check(name: str, cond: bool, detail: str = "") -> None:
     global passed, failed
     if cond:
         passed += 1
-        print(f"  ✅ {name}")
+        print(f"  [OK] {name}")
     else:
         failed += 1
-        print(f"  ❌ {name}  {detail}")
+        print(f"  [X] {name}  {detail}")
 
 
 def main() -> None:

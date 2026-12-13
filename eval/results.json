@@ -2,21 +2,25 @@
   "agent": {
     "n": 12,
     "ex": 83.3,
-    "avg_rounds": 4,
-    "p50_s": 5.94,
-    "tokens": 55631,
+    "ex_lenient": 91.7,
+    "avg_rounds": 4.17,
+    "p50_s": 5.67,
+    "tokens": 69973,
     "by_difficulty": {
       "简单": {
         "n": 5,
-        "ex": 100.0
+        "strict": 100.0,
+        "lenient": 100.0
       },
       "中等": {
         "n": 5,
-        "ex": 100.0
+        "strict": 100.0,
+        "lenient": 100.0
       },
       "困难": {
         "n": 2,
-        "ex": 0.0
+        "strict": 0.0,
+        "lenient": 50.0
       }
     },
     "details": [
@@ -24,118 +28,404 @@
         "id": 1,
         "difficulty": 1,
         "question": "一共有多少名学生？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(*) AS student_count FROM students",
-        "elapsed_s": 6.54
+        "columns": [
+          "student_count"
+        ],
+        "rows_preview": [
+          [
+            40
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            40
+          ]
+        ],
+        "elapsed_s": 4.93
       },
       {
         "id": 2,
         "difficulty": 1,
         "question": "一共有多少个班级？",
-        "ok": true,
-        "sql": "SELECT COUNT(*) AS 班级总数 FROM classes",
-        "elapsed_s": 5.6
+        "strict": true,
+        "lenient": true,
+        "sql": "SELECT COUNT(*) AS class_count FROM classes",
+        "columns": [
+          "class_count"
+        ],
+        "rows_preview": [
+          [
+            6
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            6
+          ]
+        ],
+        "elapsed_s": 4.87
       },
       {
         "id": 3,
         "difficulty": 1,
         "question": "2025 年入学的学生有多少人？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(*) AS student_count FROM students WHERE enroll_year = 2025",
-        "elapsed_s": 5.14
+        "columns": [
+          "student_count"
+        ],
+        "rows_preview": [
+          [
+            26
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            26
+          ]
+        ],
+        "elapsed_s": 8.27
       },
       {
         "id": 4,
         "difficulty": 1,
         "question": "成绩记录一共有多少条？",
-        "ok": true,
-        "sql": "SELECT COUNT(*) AS total_scores FROM scores",
-        "elapsed_s": 5.02
+        "strict": true,
+        "lenient": true,
+        "sql": "SELECT COUNT(*) AS total FROM scores",
+        "columns": [
+          "total"
+        ],
+        "rows_preview": [
+          [
+            240
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            240
+          ]
+        ],
+        "elapsed_s": 5.75
       },
       {
         "id": 5,
         "difficulty": 1,
         "question": "有哪些科目？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT DISTINCT subject FROM scores ORDER BY subject",
-        "elapsed_s": 5.32
+        "columns": [
+          "subject"
+        ],
+        "rows_preview": [
+          [
+            "数学"
+          ],
+          [
+            "英语"
+          ],
+          [
+            "语文"
+          ]
+        ],
+        "gold_columns": [
+          "subject"
+        ],
+        "gold_rows": [
+          [
+            "数学"
+          ],
+          [
+            "英语"
+          ],
+          [
+            "语文"
+          ]
+        ],
+        "elapsed_s": 5.59
       },
       {
         "id": 6,
         "difficulty": 2,
         "question": "每个班各有多少名学生？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT c.name AS 班级, COUNT(s.id) AS 学生人数 FROM classes c LEFT JOIN students s ON s.class_id = c.id GROUP BY c.id, c.name ORDER BY c.id",
-        "elapsed_s": 6.33
+        "columns": [
+          "班级",
+          "学生人数"
+        ],
+        "rows_preview": [
+          [
+            "高一（1）班",
+            7
+          ],
+          [
+            "高一（2）班",
+            7
+          ],
+          [
+            "高一（3）班",
+            7
+          ]
+        ],
+        "gold_columns": [
+          "name",
+          "COUNT(s.id)"
+        ],
+        "gold_rows": [
+          [
+            "高一（1）班",
+            7
+          ],
+          [
+            "高一（2）班",
+            7
+          ],
+          [
+            "高一（3）班",
+            7
+          ]
+        ],
+        "elapsed_s": 6.32
       },
       {
         "id": 7,
         "difficulty": 2,
         "question": "男生和女生各有多少人？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT gender, COUNT(*) AS 人数 FROM students GROUP BY gender",
-        "elapsed_s": 5.85
+        "columns": [
+          "gender",
+          "人数"
+        ],
+        "rows_preview": [
+          [
+            "女",
+            20
+          ],
+          [
+            "男",
+            20
+          ]
+        ],
+        "gold_columns": [
+          "gender",
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            "女",
+            20
+          ],
+          [
+            "男",
+            20
+          ]
+        ],
+        "elapsed_s": 5.58
       },
       {
         "id": 8,
         "difficulty": 2,
         "question": "语文成绩低于 60 分的记录有多少条？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(*) AS cnt FROM scores WHERE subject = '语文' AND score < 60",
-        "elapsed_s": 5.31
+        "columns": [
+          "cnt"
+        ],
+        "rows_preview": [
+          [
+            1
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            1
+          ]
+        ],
+        "elapsed_s": 4.82
       },
       {
         "id": 9,
         "difficulty": 2,
         "question": "至少参加过一次考试的学生有多少人？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(DISTINCT student_id) AS student_count FROM scores",
-        "elapsed_s": 6.02
+        "columns": [
+          "student_count"
+        ],
+        "rows_preview": [
+          [
+            40
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(DISTINCT student_id)"
+        ],
+        "gold_rows": [
+          [
+            40
+          ]
+        ],
+        "elapsed_s": 5.04
       },
       {
         "id": 10,
         "difficulty": 2,
         "question": "期末考试的数学最高分是多少？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT MAX(score) AS max_math_score FROM scores WHERE subject = '数学' AND exam_type = '期末'",
-        "elapsed_s": 6.29
+        "columns": [
+          "max_math_score"
+        ],
+        "rows_preview": [
+          [
+            87.0
+          ]
+        ],
+        "gold_columns": [
+          "MAX(score)"
+        ],
+        "gold_rows": [
+          [
+            87.0
+          ]
+        ],
+        "elapsed_s": 5.81
       },
       {
         "id": 11,
         "difficulty": 3,
         "question": "语文平均分高于 80 分的班级有几个？",
-        "ok": false,
-        "sql": "SELECT c.name AS 班级, ROUND(AVG(s.score), 2) AS 语文平均分 FROM scores s JOIN students st ON s.student_id = st.id JOIN classes c ON st.class_id = c.id WHERE s.subject = '语文' GROUP BY c.id, c.name ORDER BY 语文平均分 DESC",
-        "elapsed_s": 8.61
+        "strict": false,
+        "lenient": false,
+        "sql": "SELECT c.name, ROUND(AVG(sc.score), 2) AS avg_score, COUNT(*) AS n FROM scores sc JOIN students st ON sc.student_id = st.id JOIN classes c ON st.class_id = c.id WHERE sc.subject = '语文' GROUP BY c.id ORDER BY avg_score DESC",
+        "columns": [
+          "name",
+          "avg_score",
+          "n"
+        ],
+        "rows_preview": [
+          [
+            "高一（4）班",
+            84.79,
+            14
+          ],
+          [
+            "高一（3）班",
+            82.86,
+            14
+          ],
+          [
+            "高一（5）班",
+            82.58,
+            12
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            4
+          ]
+        ],
+        "elapsed_s": 14.73
       },
       {
         "id": 12,
         "difficulty": 3,
         "question": "哪些科目出现过不及格（低于 60 分）的成绩？",
-        "ok": false,
+        "strict": false,
+        "lenient": true,
         "sql": "SELECT subject, COUNT(*) AS fail_count, MIN(score) AS min_score FROM scores WHERE score < 60 GROUP BY subject ORDER BY fail_count DESC",
-        "elapsed_s": 6.58
+        "columns": [
+          "subject",
+          "fail_count",
+          "min_score"
+        ],
+        "rows_preview": [
+          [
+            "数学",
+            2,
+            50.0
+          ],
+          [
+            "语文",
+            1,
+            59.0
+          ],
+          [
+            "英语",
+            1,
+            59.0
+          ]
+        ],
+        "gold_columns": [
+          "subject"
+        ],
+        "gold_rows": [
+          [
+            "数学"
+          ],
+          [
+            "英语"
+          ],
+          [
+            "语文"
+          ]
+        ],
+        "elapsed_s": 6.03
       }
     ]
   },
   "baseline": {
     "n": 12,
-    "ex": 100.0,
+    "ex": 91.7,
+    "ex_lenient": 91.7,
     "avg_rounds": 1,
-    "p50_s": 1.33,
-    "tokens": 3038,
+    "p50_s": 1.28,
+    "tokens": 3047,
     "by_difficulty": {
       "简单": {
         "n": 5,
-        "ex": 100.0
+        "strict": 100.0,
+        "lenient": 100.0
       },
       "中等": {
         "n": 5,
-        "ex": 100.0
+        "strict": 80.0,
+        "lenient": 80.0
       },
       "困难": {
         "n": 2,
-        "ex": 100.0
+        "strict": 100.0,
+        "lenient": 100.0
       }
     },
     "details": [
@@ -143,97 +433,361 @@
         "id": 1,
         "difficulty": 1,
         "question": "一共有多少名学生？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(*) FROM students;",
-        "elapsed_s": 1.03
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows_preview": [
+          [
+            40
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            40
+          ]
+        ],
+        "elapsed_s": 1.15
       },
       {
         "id": 2,
         "difficulty": 1,
         "question": "一共有多少个班级？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(*) FROM classes;",
-        "elapsed_s": 1.47
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows_preview": [
+          [
+            6
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            6
+          ]
+        ],
+        "elapsed_s": 1.24
       },
       {
         "id": 3,
         "difficulty": 1,
         "question": "2025 年入学的学生有多少人？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(*) FROM students WHERE enroll_year = 2025;",
-        "elapsed_s": 1.22
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows_preview": [
+          [
+            26
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            26
+          ]
+        ],
+        "elapsed_s": 1.33
       },
       {
         "id": 4,
         "difficulty": 1,
         "question": "成绩记录一共有多少条？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(*) FROM scores;",
-        "elapsed_s": 1.24
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows_preview": [
+          [
+            240
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            240
+          ]
+        ],
+        "elapsed_s": 0.98
       },
       {
         "id": 5,
         "difficulty": 1,
         "question": "有哪些科目？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT DISTINCT subject FROM scores;",
-        "elapsed_s": 1.32
+        "columns": [
+          "subject"
+        ],
+        "rows_preview": [
+          [
+            "语文"
+          ],
+          [
+            "数学"
+          ],
+          [
+            "英语"
+          ]
+        ],
+        "gold_columns": [
+          "subject"
+        ],
+        "gold_rows": [
+          [
+            "数学"
+          ],
+          [
+            "英语"
+          ],
+          [
+            "语文"
+          ]
+        ],
+        "elapsed_s": 1.19
       },
       {
         "id": 6,
         "difficulty": 2,
         "question": "每个班各有多少名学生？",
-        "ok": true,
-        "sql": "SELECT c.name AS class_name, COUNT(s.id) AS student_count\nFROM classes c\nLEFT JOIN students s ON s.class_id = c.id\nGROUP BY c.id, c.name\nORDER BY c.id;",
-        "elapsed_s": 1.55
+        "strict": false,
+        "lenient": false,
+        "sql": "SELECT c.id, c.name, COUNT(s.id) AS student_count\nFROM classes c\nLEFT JOIN students s ON s.class_id = c.id\nGROUP BY c.id, c.name\nORDER BY c.id;",
+        "columns": [
+          "id",
+          "name",
+          "student_count"
+        ],
+        "rows_preview": [
+          [
+            1,
+            "高一（1）班",
+            7
+          ],
+          [
+            2,
+            "高一（2）班",
+            7
+          ],
+          [
+            3,
+            "高一（3）班",
+            7
+          ]
+        ],
+        "gold_columns": [
+          "name",
+          "COUNT(s.id)"
+        ],
+        "gold_rows": [
+          [
+            "高一（1）班",
+            7
+          ],
+          [
+            "高一（2）班",
+            7
+          ],
+          [
+            "高一（3）班",
+            7
+          ]
+        ],
+        "elapsed_s": 1.61
       },
       {
         "id": 7,
         "difficulty": 2,
         "question": "男生和女生各有多少人？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT gender, COUNT(*) AS student_count FROM students GROUP BY gender;",
-        "elapsed_s": 1.4
+        "columns": [
+          "gender",
+          "student_count"
+        ],
+        "rows_preview": [
+          [
+            "女",
+            20
+          ],
+          [
+            "男",
+            20
+          ]
+        ],
+        "gold_columns": [
+          "gender",
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            "女",
+            20
+          ],
+          [
+            "男",
+            20
+          ]
+        ],
+        "elapsed_s": 0.94
       },
       {
         "id": 8,
         "difficulty": 2,
         "question": "语文成绩低于 60 分的记录有多少条？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(*) FROM scores WHERE subject = '语文' AND score < 60;",
-        "elapsed_s": 1.46
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows_preview": [
+          [
+            1
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            1
+          ]
+        ],
+        "elapsed_s": 1.2
       },
       {
         "id": 9,
         "difficulty": 2,
         "question": "至少参加过一次考试的学生有多少人？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT COUNT(DISTINCT student_id) FROM scores;",
-        "elapsed_s": 1.12
+        "columns": [
+          "COUNT(DISTINCT student_id)"
+        ],
+        "rows_preview": [
+          [
+            40
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(DISTINCT student_id)"
+        ],
+        "gold_rows": [
+          [
+            40
+          ]
+        ],
+        "elapsed_s": 1.34
       },
       {
         "id": 10,
         "difficulty": 2,
         "question": "期末考试的数学最高分是多少？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT MAX(score) FROM scores WHERE subject = '数学' AND exam_type = '期末'",
-        "elapsed_s": 1.32
+        "columns": [
+          "MAX(score)"
+        ],
+        "rows_preview": [
+          [
+            87.0
+          ]
+        ],
+        "gold_columns": [
+          "MAX(score)"
+        ],
+        "gold_rows": [
+          [
+            87.0
+          ]
+        ],
+        "elapsed_s": 1.4
       },
       {
         "id": 11,
         "difficulty": 3,
         "question": "语文平均分高于 80 分的班级有几个？",
-        "ok": true,
-        "sql": "SELECT COUNT(*) FROM (SELECT st.class_id FROM scores sc JOIN students st ON sc.student_id = st.id WHERE sc.subject = '语文' GROUP BY st.class_id HAVING AVG(sc.score) > 80) AS t;",
-        "elapsed_s": 1.95
+        "strict": true,
+        "lenient": true,
+        "sql": "SELECT COUNT(*) FROM (SELECT st.class_id FROM scores sc JOIN students st ON sc.student_id = st.id WHERE sc.subject = '语文' GROUP BY st.class_id HAVING AVG(sc.score) > 80)",
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows_preview": [
+          [
+            4
+          ]
+        ],
+        "gold_columns": [
+          "COUNT(*)"
+        ],
+        "gold_rows": [
+          [
+            4
+          ]
+        ],
+        "elapsed_s": 1.85
       },
       {
         "id": 12,
         "difficulty": 3,
         "question": "哪些科目出现过不及格（低于 60 分）的成绩？",
-        "ok": true,
+        "strict": true,
+        "lenient": true,
         "sql": "SELECT DISTINCT subject FROM scores WHERE score < 60;",
-        "elapsed_s": 1.34
+        "columns": [
+          "subject"
+        ],
+        "rows_preview": [
+          [
+            "数学"
+          ],
+          [
+            "语文"
+          ],
+          [
+            "英语"
+          ]
+        ],
+        "gold_columns": [
+          "subject"
+        ],
+        "gold_rows": [
+          [
+            "数学"
+          ],
+          [
+            "英语"
+          ],
+          [
+            "语文"
+          ]
+        ],
+        "elapsed_s": 1.36
       }
     ]
   }
