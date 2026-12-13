@@ -1,308 +1,12 @@
 {
-  "agent": {
+  "escalate": {
     "n": 10,
-    "ex": 100.0,
-    "ex_lenient": 100.0,
-    "avg_rounds": 4.3,
-    "p50_s": 8.78,
-    "tokens": 65895,
-    "by_difficulty": {
-      "简单": {
-        "n": 3,
-        "strict": 100.0,
-        "lenient": 100.0
-      },
-      "中等": {
-        "n": 4,
-        "strict": 100.0,
-        "lenient": 100.0
-      },
-      "困难": {
-        "n": 3,
-        "strict": 100.0,
-        "lenient": 100.0
-      }
-    },
-    "details": [
-      {
-        "id": 1,
-        "difficulty": 1,
-        "question": "平台上一共有多少名用户？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT COUNT(*) AS user_count FROM t_usr",
-        "columns": [
-          "user_count"
-        ],
-        "rows_preview": [
-          [
-            60
-          ]
-        ],
-        "gold_columns": [
-          "COUNT(*)"
-        ],
-        "gold_rows": [
-          [
-            60
-          ]
-        ],
-        "elapsed_s": 8.6
-      },
-      {
-        "id": 2,
-        "difficulty": 1,
-        "question": "男性用户有多少人？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT COUNT(*) AS male_user_count FROM t_usr WHERE g_cd = 'M'",
-        "columns": [
-          "male_user_count"
-        ],
-        "rows_preview": [
-          [
-            40
-          ]
-        ],
-        "gold_columns": [
-          "COUNT(*)"
-        ],
-        "gold_rows": [
-          [
-            40
-          ]
-        ],
-        "elapsed_s": 5.25
-      },
-      {
-        "id": 3,
-        "difficulty": 1,
-        "question": "已完成的订单有多少个？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT COUNT(*) AS completed_orders FROM t_ord o JOIN t_dict d ON d.dtype = 'order_status' AND d.code = o.st WHERE d.name = '已完成'",
-        "columns": [
-          "completed_orders"
-        ],
-        "rows_preview": [
-          [
-            57
-          ]
-        ],
-        "gold_columns": [
-          "COUNT(*)"
-        ],
-        "gold_rows": [
-          [
-            57
-          ]
-        ],
-        "elapsed_s": 8.64
-      },
-      {
-        "id": 4,
-        "difficulty": 2,
-        "question": "2026 年 3 月注册的用户有多少人？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT COUNT(*) AS cnt FROM t_usr WHERE reg_dt LIKE '2026/3/%'",
-        "columns": [
-          "cnt"
-        ],
-        "rows_preview": [
-          [
-            7
-          ]
-        ],
-        "gold_columns": [
-          "COUNT(*)"
-        ],
-        "gold_rows": [
-          [
-            7
-          ]
-        ],
-        "elapsed_s": 6.59
-      },
-      {
-        "id": 5,
-        "difficulty": 2,
-        "question": "已完成的订单总金额是多少元？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT SUM(o.amt) / 100.0 AS total_yuan FROM t_ord o JOIN t_dict d ON d.dtype = 'order_status' AND d.code = o.st WHERE d.name = '已完成'",
-        "columns": [
-          "total_yuan"
-        ],
-        "rows_preview": [
-          [
-            59868.0
-          ]
-        ],
-        "gold_columns": [
-          "SUM(amt) / 100.0"
-        ],
-        "gold_rows": [
-          [
-            59868.0
-          ]
-        ],
-        "elapsed_s": 9.03
-      },
-      {
-        "id": 6,
-        "difficulty": 2,
-        "question": "还没有支付时间的订单有多少个？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT COUNT(*) AS unpaid_orders FROM t_ord WHERE pay_dt = ''",
-        "columns": [
-          "unpaid_orders"
-        ],
-        "rows_preview": [
-          [
-            41
-          ]
-        ],
-        "gold_columns": [
-          "COUNT(*)"
-        ],
-        "gold_rows": [
-          [
-            41
-          ]
-        ],
-        "elapsed_s": 8.91
-      },
-      {
-        "id": 7,
-        "difficulty": 2,
-        "question": "每个品类下有多少个商品（SKU）？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT c.cat_nm AS 品类, COUNT(s.sku) AS 商品数 FROM t_cat c LEFT JOIN t_sku s ON c.cat_cd = s.cat_cd GROUP BY c.cat_cd, c.cat_nm ORDER BY 商品数 DESC",
-        "columns": [
-          "品类",
-          "商品数"
-        ],
-        "rows_preview": [
-          [
-            "数码",
-            3
-          ],
-          [
-            "家居",
-            3
-          ],
-          [
-            "服饰",
-            2
-          ]
-        ],
-        "gold_columns": [
-          "cat_nm",
-          "COUNT(s.sku)"
-        ],
-        "gold_rows": [
-          [
-            "家居",
-            3
-          ],
-          [
-            "数码",
-            3
-          ],
-          [
-            "服饰",
-            2
-          ]
-        ],
-        "elapsed_s": 6.66
-      },
-      {
-        "id": 8,
-        "difficulty": 3,
-        "question": "已取消的订单总金额是多少元？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT SUM(amt) / 100.0 AS total_yuan FROM t_ord WHERE st = '40'",
-        "columns": [
-          "total_yuan"
-        ],
-        "rows_preview": [
-          [
-            33809.0
-          ]
-        ],
-        "gold_columns": [
-          "SUM(amt) / 100.0"
-        ],
-        "gold_rows": [
-          [
-            33809.0
-          ]
-        ],
-        "elapsed_s": 9.84
-      },
-      {
-        "id": 9,
-        "difficulty": 3,
-        "question": "2026 年 1 月到 3 月之间支付的订单有多少个？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT COUNT(*) AS paid_order_cnt FROM t_ord WHERE pay_dt <> '' AND CAST(substr(pay_dt, 1, 4) AS INTEGER) = 2026 AND CAST(substr(pay_dt, 6, instr(substr(pay_dt, 6), '/') - 1) AS INTEGER) BETWEEN 1 AND 3",
-        "columns": [
-          "paid_order_cnt"
-        ],
-        "rows_preview": [
-          [
-            46
-          ]
-        ],
-        "gold_columns": [
-          "COUNT(*)"
-        ],
-        "gold_rows": [
-          [
-            46
-          ]
-        ],
-        "elapsed_s": 18.46
-      },
-      {
-        "id": 10,
-        "difficulty": 3,
-        "question": "从未下过订单的用户有多少人？",
-        "strict": true,
-        "lenient": true,
-        "sql": "SELECT COUNT(*) AS never_ordered_users FROM t_usr u WHERE NOT EXISTS (SELECT 1 FROM t_ord o WHERE o.u_id = u.u_id)",
-        "columns": [
-          "never_ordered_users"
-        ],
-        "rows_preview": [
-          [
-            7
-          ]
-        ],
-        "gold_columns": [
-          "COUNT(*)"
-        ],
-        "gold_rows": [
-          [
-            7
-          ]
-        ],
-        "elapsed_s": 17.81
-      }
-    ]
-  },
-  "baseline": {
-    "n": 10,
-    "ex": 80.0,
-    "ex_lenient": 80.0,
-    "avg_rounds": 1,
-    "p50_s": 2.54,
-    "tokens": 5454,
+    "ex": 90.0,
+    "ex_lenient": 90.0,
+    "avg_rounds": 1.3,
+    "p50_s": 1.98,
+    "tokens": 11965,
+    "escalated": 1,
     "by_difficulty": {
       "简单": {
         "n": 3,
@@ -316,8 +20,8 @@
       },
       "困难": {
         "n": 3,
-        "strict": 66.7,
-        "lenient": 66.7
+        "strict": 100.0,
+        "lenient": 100.0
       }
     },
     "details": [
@@ -328,6 +32,7 @@
         "strict": true,
         "lenient": true,
         "sql": "SELECT COUNT(*) FROM t_usr;",
+        "strategy": "direct",
         "columns": [
           "COUNT(*)"
         ],
@@ -344,7 +49,7 @@
             60
           ]
         ],
-        "elapsed_s": 1.23
+        "elapsed_s": 1.44
       },
       {
         "id": 2,
@@ -353,6 +58,7 @@
         "strict": true,
         "lenient": true,
         "sql": "SELECT COUNT(*) FROM t_usr WHERE g_cd = 'M';",
+        "strategy": "direct",
         "columns": [
           "COUNT(*)"
         ],
@@ -369,7 +75,7 @@
             40
           ]
         ],
-        "elapsed_s": 1.66
+        "elapsed_s": 1.21
       },
       {
         "id": 3,
@@ -377,7 +83,8 @@
         "question": "已完成的订单有多少个？",
         "strict": true,
         "lenient": true,
-        "sql": "SELECT COUNT(*) FROM t_ord o JOIN t_dict d ON d.dtype = 'order_status' AND d.code = o.st WHERE d.name = '已完成';",
+        "sql": "SELECT COUNT(*) FROM t_ord o JOIN t_dict d ON d.dtype = 'order_status' AND d.code = o.st WHERE d.name = '已完成'",
+        "strategy": "direct",
         "columns": [
           "COUNT(*)"
         ],
@@ -394,7 +101,7 @@
             57
           ]
         ],
-        "elapsed_s": 1.64
+        "elapsed_s": 2.11
       },
       {
         "id": 4,
@@ -402,9 +109,10 @@
         "question": "2026 年 3 月注册的用户有多少人？",
         "strict": true,
         "lenient": true,
-        "sql": "SELECT COUNT(*) AS usr_cnt\nFROM t_usr\nWHERE CAST(substr(reg_dt, 1, instr(reg_dt, '/') - 1) AS INTEGER) = 2026\n  AND CAST(substr(reg_dt, instr(reg_dt, '/') + 1, instr(substr(reg_dt, instr(reg_dt, '/') + 1), '/') - 1) AS INTEGER) = 3;",
+        "sql": "SELECT COUNT(*) FROM t_usr WHERE CAST(substr(reg_dt, 1, instr(reg_dt, '/') - 1) AS INTEGER) = 2026 AND CAST(substr(substr(reg_dt, instr(reg_dt, '/') + 1), 1, instr(substr(reg_dt, instr(reg_dt, '/') + 1), '/') - 1) AS INTEGER) = 3;",
+        "strategy": "direct",
         "columns": [
-          "usr_cnt"
+          "COUNT(*)"
         ],
         "rows_preview": [
           [
@@ -419,7 +127,7 @@
             7
           ]
         ],
-        "elapsed_s": 6.13
+        "elapsed_s": 4.8
       },
       {
         "id": 5,
@@ -427,7 +135,8 @@
         "question": "已完成的订单总金额是多少元？",
         "strict": true,
         "lenient": true,
-        "sql": "SELECT SUM(o.amt) / 100.0 AS total_yuan\nFROM t_ord o\nJOIN t_dict d ON d.dtype = 'order_status' AND d.code = o.st\nWHERE d.name = '已完成';",
+        "sql": "SELECT ROUND(SUM(o.amt) / 100.0, 2) AS total_yuan\nFROM t_ord o\nJOIN t_dict d ON d.dtype = 'order_status' AND d.code = o.st\nWHERE d.name = '已完成';",
+        "strategy": "direct",
         "columns": [
           "total_yuan"
         ],
@@ -444,7 +153,7 @@
             59868.0
           ]
         ],
-        "elapsed_s": 2.74
+        "elapsed_s": 2.07
       },
       {
         "id": 6,
@@ -453,6 +162,7 @@
         "strict": true,
         "lenient": true,
         "sql": "SELECT COUNT(*) FROM t_ord WHERE pay_dt = '';",
+        "strategy": "direct",
         "columns": [
           "COUNT(*)"
         ],
@@ -469,7 +179,7 @@
             41
           ]
         ],
-        "elapsed_s": 10.12
+        "elapsed_s": 1.54
       },
       {
         "id": 7,
@@ -478,6 +188,7 @@
         "strict": false,
         "lenient": false,
         "sql": "SELECT c.cat_cd, c.cat_nm, COUNT(s.sku) AS sku_cnt\nFROM t_cat c\nLEFT JOIN t_sku s ON s.cat_cd = c.cat_cd\nGROUP BY c.cat_cd, c.cat_nm\nORDER BY sku_cnt DESC, c.cat_cd;",
+        "strategy": "direct",
         "columns": [
           "cat_cd",
           "cat_nm",
@@ -518,7 +229,7 @@
             2
           ]
         ],
-        "elapsed_s": 2.33
+        "elapsed_s": 1.89
       },
       {
         "id": 8,
@@ -526,9 +237,10 @@
         "question": "已取消的订单总金额是多少元？",
         "strict": true,
         "lenient": true,
-        "sql": "SELECT COALESCE(SUM(o.amt), 0) / 100.0 AS total_yuan\nFROM t_ord o\nJOIN t_dict d ON d.dtype = 'order_status' AND d.code = o.st\nWHERE d.name = '已取消';",
+        "sql": "SELECT SUM(o.amt) / 100.0 AS total_amt_yuan\nFROM t_ord o\nJOIN t_dict d ON d.dtype = 'order_status' AND d.code = o.st\nWHERE d.name = '已取消';",
+        "strategy": "direct",
         "columns": [
-          "total_yuan"
+          "total_amt_yuan"
         ],
         "rows_preview": [
           [
@@ -543,17 +255,24 @@
             33809.0
           ]
         ],
-        "elapsed_s": 3.08
+        "elapsed_s": 2.37
       },
       {
         "id": 9,
         "difficulty": 3,
         "question": "2026 年 1 月到 3 月之间支付的订单有多少个？",
-        "strict": false,
-        "lenient": false,
-        "sql": "SELECT COUNT(*) AS paid_order_cnt\nFROM t_ord\nWHERE pay_dt <> ''\n  AND substr(pay_dt, 1, 4) = '2026'\n  AND CAST(substr(replace(pay_dt, '/', '-'), 6, 2) AS INTEGER) BETWEEN 1 AND 3;",
-        "columns": null,
-        "rows_preview": [],
+        "strict": true,
+        "lenient": true,
+        "sql": "SELECT COUNT(*) AS paid_order_cnt FROM t_ord WHERE pay_dt <> '' AND substr(pay_dt, 1, 4) = '2026' AND CAST(substr(pay_dt, 6, instr(substr(pay_dt, 6), '/') - 1) AS INTEGER) BETWEEN 1 AND 3",
+        "strategy": "escalated",
+        "columns": [
+          "paid_order_cnt"
+        ],
+        "rows_preview": [
+          [
+            46
+          ]
+        ],
         "gold_columns": [
           "COUNT(*)"
         ],
@@ -562,7 +281,7 @@
             46
           ]
         ],
-        "elapsed_s": 8.3
+        "elapsed_s": 20.01
       },
       {
         "id": 10,
@@ -571,6 +290,7 @@
         "strict": true,
         "lenient": true,
         "sql": "SELECT COUNT(*) FROM t_usr u WHERE NOT EXISTS (SELECT 1 FROM t_ord o WHERE o.u_id = u.u_id);",
+        "strategy": "direct",
         "columns": [
           "COUNT(*)"
         ],
@@ -587,7 +307,7 @@
             7
           ]
         ],
-        "elapsed_s": 1.58
+        "elapsed_s": 1.84
       }
     ]
   }

@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src import agent, config, db, llm  # noqa: E402
+from src import agent, config, db, llm, pipeline  # noqa: E402
 
 QUESTIONS = Path(__file__).resolve().parent / "questions.jsonl"
 BENCH = {
@@ -108,7 +108,9 @@ def bar(value: float, width: int = 16) -> str:
 # ------------------------------------------------------------------ 主流程
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--arm", choices=["agent", "baseline", "both"], default="both")
+    parser.add_argument("--arm", choices=["baseline", "agent", "escalate", "both"],
+                        default="both",
+                        help="escalate=先直出，报错或 0 行才升级到 Agent")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--bench", choices=list(BENCH), default="easy",
                         help="easy=教学库(3表)  hard=业务库(6表,值域有坑)")
@@ -132,6 +134,7 @@ def main() -> None:
 
     for arm in arms:
         hits_strict, hits_lenient, rounds, elapsed, tokens = 0, 0, [], [], 0
+        strategies: list[str] = []
         details = []
         print(f"\n===== 运行 {arm}（{len(items)} 题）=====")
         for q in items:
@@ -140,21 +143,19 @@ def main() -> None:
             gold_cols = [str(c) for c in (gold_res.get("columns") or [])]
 
             t0 = time.time()
-            sql, pred_res = "", None
+            sql, pred_res, used = "", None, "direct"
             try:
-                if arm == "agent":
-                    res = agent.run(q["question"])
-                    sql = res.get("sql") or ""
-                    pred_res = db.run_sql(config.DB_PATH, sql) if sql else None
-                    rounds.append(res["rounds"])
-                    tokens += res["usage"]["prompt_tokens"] + res["usage"]["completion_tokens"]
-                else:
-                    sql, usage = baseline_sql(schema, q["question"])
-                    pred_res = db.run_sql(config.DB_PATH, sql)
-                    rounds.append(1)
-                    tokens += usage["prompt_tokens"] + usage["completion_tokens"]
+                res = pipeline.run_question(q["question"], arm)
+                sql = res.get("sql") or ""
+                used = res.get("strategy", arm)
+                pred_res = db.run_sql(config.DB_PATH, sql) if sql else None
+                rounds.append(res.get("rounds", 1))
+                u = res.get("usage") or {}
+                tokens += u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
+                strategies.append(used)
             except Exception as exc:  # noqa: BLE001
                 pred_res = None
+                strategies.append("error")
                 print(f"  [{q['id']}] 出错：{exc}")
 
             dt = time.time() - t0
@@ -165,11 +166,12 @@ def main() -> None:
             hits_lenient += int(lenient)
 
             flag = "OK  " if strict else ("OK* " if lenient else "FAIL")
-            print(f"  [{q['id']:>2}] {flag}  {q['question']}  ({dt:.1f}s)")
+            mark = f"  [{used}]" if arm == "escalate" else ""
+            print(f"  [{q['id']:>2}] {flag}  {q['question']}  ({dt:.1f}s){mark}")
 
             details.append({
                 "id": q["id"], "difficulty": q["difficulty"], "question": q["question"],
-                "strict": strict, "lenient": lenient, "sql": sql,
+                "strict": strict, "lenient": lenient, "sql": sql, "strategy": used,
                 "columns": (pred_res or {}).get("columns"),
                 "rows_preview": (pred_res or {}).get("rows", [])[:3],
                 "gold_columns": gold_cols,
@@ -196,6 +198,7 @@ def main() -> None:
             "avg_rounds": round(statistics.mean(rounds), 2) if rounds else 0,
             "p50_s": round(statistics.median(elapsed), 2) if elapsed else 0,
             "tokens": tokens,
+            "escalated": sum(1 for x in strategies if x == "escalated"),
             "by_difficulty": by_diff,
             "details": details,
         }
@@ -225,6 +228,12 @@ def main() -> None:
             cells.append(f"{d.get('strict', 0):>5.1f}% / {d.get('lenient', 0):>5.1f}% {bar(d.get('lenient', 0), 10)}")
         print(f"{lv:<8}{max(counts):<8}" + "".join(f"{c:<32}" for c in cells))
     print("=" * 78)
+
+    if "escalate" in summary:
+        e = summary["escalate"]
+        rate = e["escalated"] / e["n"] * 100 if e["n"] else 0
+        print(f"升级路由：{e['escalated']}/{e['n']} 题升级到 Agent（{rate:.0f}%），"
+              f"其余 {e['n'] - e['escalated']} 题走直出")
 
     if len(arms) == 2:
         delta = summary["agent"]["ex_lenient"] - summary["baseline"]["ex_lenient"]
